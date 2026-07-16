@@ -19,8 +19,8 @@ notesRouter.get("/", authMiddleware, (req: any, res) => {
 
 notesRouter.get("/:id", authMiddleware, (req: any, res) => {
   const note = db
-    .prepare(`SELECT * FROM notes WHERE id = ${req.params.id}`)
-    .get();
+    .prepare("SELECT * FROM notes WHERE id = ?")
+    .get(req.params.id);
   res.json(note);
 });
 

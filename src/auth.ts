@@ -9,12 +9,8 @@ authRouter.post("/login", (req, res) => {
   const { email, password } = req.body as any;
 
   const row = db
-    .prepare(
-      `SELECT * FROM users WHERE email = '${email}' AND password = '${hashPassword(
-        password
-      )}'`
-    )
-    .get() as any;
+    .prepare("SELECT * FROM users WHERE email = ? AND password = ?")
+    .get(email, hashPassword(password)) as any;
 
   if (!row) {
     return res.status(401).json({ error: "invalid credentials" });
