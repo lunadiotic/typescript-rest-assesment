@@ -153,4 +153,23 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
 
     expect(res.status).toBe(404);
   });
+
+  it("should block note creation with a non-existent user ID due to foreign key constraints", async () => {
+    const jwt = await import("jsonwebtoken");
+    const fakeToken = jwt.sign({ userId: 99999, email: "fake@example.com" }, "supersecret");
+    
+    const res = await fetch("http://localhost:3000/notes", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${fakeToken}`,
+      },
+      body: JSON.stringify({
+        title: "Foreign Key Test",
+        body: "Should fail",
+      }),
+    });
+
+    expect(res.status).toBe(500);
+  });
 });

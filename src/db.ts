@@ -3,9 +3,15 @@ import crypto from "crypto";
 import { config } from "./config";
 
 export const db = new Database(config.dbPath);
+db.pragma("foreign_keys = ON");
 
 try {
   db.prepare("SELECT salt FROM users LIMIT 1").get();
+  const indexes = db.prepare("PRAGMA index_list('users')").all() as any[];
+  const hasUniqueEmail = indexes.some(idx => idx.unique === 1);
+  if (!hasUniqueEmail) {
+    throw new Error("missing unique index");
+  }
 } catch (e) {
   db.exec(`
     DROP TABLE IF EXISTS notes;
@@ -16,15 +22,16 @@ try {
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT,
-    password TEXT,
-    salt TEXT
+    email TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    salt TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS notes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    title TEXT,
-    body TEXT
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 `);
 
