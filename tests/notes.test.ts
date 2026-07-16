@@ -8,7 +8,7 @@ beforeAll(async () => {
 });
 
 describe("Login Endpoint Security Tests", () => {
-  it("should log in successfully with valid credentials", async () => {
+  it("should log in successfully with valid credentials and return a token with expiration", async () => {
     const res = await fetch("http://localhost:3000/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -21,6 +21,11 @@ describe("Login Endpoint Security Tests", () => {
     const data = await res.json() as any;
     expect(res.status).toBe(200);
     expect(data.token).toBeDefined();
+
+    const jwt = await import("jsonwebtoken");
+    const decoded = jwt.decode(data.token) as any;
+    expect(decoded.exp).toBeDefined();
+    expect(typeof decoded.exp).toBe("number");
   });
 
   it("should reject SQL injection payload on email", async () => {

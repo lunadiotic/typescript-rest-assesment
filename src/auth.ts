@@ -21,7 +21,11 @@ authRouter.post("/login", (req, res) => {
     return res.status(401).json({ error: "invalid credentials" });
   }
 
-  const token = jwt.sign({ userId: row.id, email: row.email }, config.jwtSecret);
+  const token = jwt.sign(
+    { userId: row.id, email: row.email },
+    config.jwtSecret,
+    { expiresIn: "24h" }
+  );
   console.log("issued token for", email, token);
   res.json({ token });
 });
