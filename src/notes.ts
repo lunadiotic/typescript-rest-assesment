@@ -5,16 +5,16 @@ import { authMiddleware } from "./auth";
 export const notesRouter = Router();
 
 notesRouter.get("/", authMiddleware, (req: any, res) => {
-  const notes = db.prepare("SELECT * FROM notes WHERE user_id = ?").all(req.user.userId) as any[];
+  const notes = db
+    .prepare(
+      `SELECT n.id, n.user_id, n.title, n.body, u.email as author 
+       FROM notes n 
+       JOIN users u ON n.user_id = u.id 
+       WHERE n.user_id = ?`
+    )
+    .all(req.user.userId) as any[];
 
-  const result = notes.map((n) => {
-    const author = db
-      .prepare("SELECT email FROM users WHERE id = ?")
-      .get(n.user_id) as any;
-    return { ...n, author: author ? author.email : null };
-  });
-
-  res.json(result);
+  res.json(notes);
 });
 
 notesRouter.get("/:id", authMiddleware, (req: any, res) => {

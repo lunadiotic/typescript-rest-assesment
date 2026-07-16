@@ -135,7 +135,7 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
     expect(res.status).toBe(404);
   });
 
-  it("should return only owned notes in notes list", async () => {
+  it("should return only owned notes in notes list with author details", async () => {
     const res = await fetch("http://localhost:3000/notes", {
       method: "GET",
       headers: { Authorization: `Bearer ${aliceToken}` },
@@ -144,9 +144,10 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
     const data = await res.json() as any[];
     expect(res.status).toBe(200);
     expect(Array.isArray(data)).toBe(true);
-    // Ensure all returned notes belong to Alice (user_id = 1)
+    // Ensure all returned notes belong to Alice (user_id = 1) and have author email mapped
     data.forEach((note) => {
       expect(note.user_id).toBe(1);
+      expect(note.author).toBe("alice@example.com");
     });
   });
 
