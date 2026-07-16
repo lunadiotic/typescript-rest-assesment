@@ -31,8 +31,17 @@ authRouter.post("/login", (req, res) => {
 });
 
 export function authMiddleware(req: any, res: any, next: any) {
-  const header = req.headers.authorization || "";
-  const token = header.replace("Bearer ", "");
+  const header = req.headers.authorization;
+  if (!header) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+
+  const parts = header.split(" ");
+  if (parts.length !== 2 || parts[0].toLowerCase() !== "bearer") {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+
+  const token = parts[1];
   try {
     const payload = jwt.verify(token, config.jwtSecret);
     req.user = payload;

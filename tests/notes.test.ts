@@ -205,4 +205,27 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
       delete process.env.NODE_ENV;
     }
   });
+
+  it("should successfully authenticate with a lowercase bearer header prefix", async () => {
+    const res = await fetch("http://localhost:3000/notes", {
+      method: "GET",
+      headers: { Authorization: `bearer ${aliceToken}` },
+    });
+
+    expect(res.status).toBe(200);
+  });
+
+  it("should reject malformed authorization header formats", async () => {
+    const res1 = await fetch("http://localhost:3000/notes", {
+      method: "GET",
+      headers: { Authorization: `Bearer` },
+    });
+    expect(res1.status).toBe(401);
+
+    const res2 = await fetch("http://localhost:3000/notes", {
+      method: "GET",
+      headers: { Authorization: `Bearer token1 token2` },
+    });
+    expect(res2.status).toBe(401);
+  });
 });
