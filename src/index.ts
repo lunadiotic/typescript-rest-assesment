@@ -15,7 +15,11 @@ app.use("/users", usersRouter);
 app.use("/notes", notesRouter);
 
 app.use((err: any, req: any, res: any, next: any) => {
-  res.status(500).json({ error: err.message, stack: err.stack });
+  const isDev = process.env.NODE_ENV === "development" || !process.env.NODE_ENV;
+  res.status(500).json({
+    error: isDev ? err.message : "Internal Server Error",
+    ...(isDev && { stack: err.stack }),
+  });
 });
 
 app.listen(config.port, () => {

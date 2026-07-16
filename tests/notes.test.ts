@@ -177,4 +177,31 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
 
     expect(res.status).toBe(500);
   });
+
+  it("should omit stack trace and return generic error message in production", async () => {
+    process.env.NODE_ENV = "production";
+    const jwt = await import("jsonwebtoken");
+    const fakeToken = jwt.sign({ userId: 99999, email: "fake@example.com" }, "supersecret");
+    
+    try {
+      const res = await fetch("http://localhost:3000/notes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${fakeToken}`,
+        },
+        body: JSON.stringify({
+          title: "Production Error Test",
+          body: "Should fail",
+        }),
+      });
+
+      const data = await res.json() as any;
+      expect(res.status).toBe(500);
+      expect(data.error).toBe("Internal Server Error");
+      expect(data.stack).toBeUndefined();
+    } finally {
+      delete process.env.NODE_ENV;
+    }
+  });
 });
