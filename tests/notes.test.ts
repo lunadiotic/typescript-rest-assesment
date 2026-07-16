@@ -73,6 +73,32 @@ describe("Registration Endpoint Security & Logic Tests", () => {
     expect(res.status).toBe(409);
     expect(data.error).toBe("email taken");
   });
+
+  it("should reject short passwords", async () => {
+    const res = await fetch("http://localhost:3000/users/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "shortpass@example.com",
+        password: "123",
+      }),
+    });
+
+    expect(res.status).toBe(400);
+  });
+
+  it("should reject invalid email formats", async () => {
+    const res = await fetch("http://localhost:3000/users/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "invalid-email-format",
+        password: "password123",
+      }),
+    });
+
+    expect(res.status).toBe(400);
+  });
 });
 
 describe("Notes Endpoint Retrieval & Security Tests", () => {
@@ -237,5 +263,21 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
 
     expect(res.headers.get("access-control-allow-origin")).toBe("http://example.com");
     expect(res.headers.get("access-control-allow-credentials")).toBe("true");
+  });
+
+  it("should reject note creation with missing title or body", async () => {
+    const res = await fetch("http://localhost:3000/notes", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${aliceToken}`,
+      },
+      body: JSON.stringify({
+        title: "",
+        body: "Valid body",
+      }),
+    });
+
+    expect(res.status).toBe(400);
   });
 });

@@ -4,7 +4,18 @@ import { db, hashPassword, generateSalt } from "./db";
 export const usersRouter = Router();
 
 usersRouter.post("/register", (req, res) => {
-  const { email, password } = req.body as any;
+  const { email, password } = req.body || {};
+
+  if (typeof email !== "string" || !email || typeof password !== "string" || password.length < 6) {
+    return res.status(400).json({
+      error: "email and password of at least 6 characters are required",
+    });
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return res.status(400).json({ error: "invalid email format" });
+  }
 
   const existing = db
     .prepare("SELECT * FROM users WHERE email = ?")

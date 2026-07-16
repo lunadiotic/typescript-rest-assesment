@@ -29,7 +29,12 @@ notesRouter.get("/:id", authMiddleware, (req: any, res) => {
 });
 
 notesRouter.post("/", authMiddleware, (req: any, res) => {
-  const { title, body } = req.body as any;
+  const { title, body } = req.body || {};
+
+  if (typeof title !== "string" || !title || typeof body !== "string" || !body) {
+    return res.status(400).json({ error: "title and body are required" });
+  }
+
   const info = db
     .prepare("INSERT INTO notes (user_id, title, body) VALUES (?, ?, ?)")
     .run(req.user.userId, title, body);
