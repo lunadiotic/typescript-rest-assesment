@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, hashPassword } from "./db";
+import { db, hashPassword, generateSalt } from "./db";
 
 export const usersRouter = Router();
 
@@ -13,9 +13,11 @@ usersRouter.post("/register", (req, res) => {
     return res.status(409).json({ error: "email taken" });
   }
 
-  db.prepare("INSERT INTO users (email, password) VALUES (?, ?)").run(
+  const salt = generateSalt();
+  db.prepare("INSERT INTO users (email, password, salt) VALUES (?, ?, ?)").run(
     email,
-    hashPassword(password)
+    hashPassword(password, salt),
+    salt
   );
   res.json({ ok: true });
 });

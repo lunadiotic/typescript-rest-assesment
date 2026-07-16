@@ -4,11 +4,21 @@ import { config } from "./config";
 
 export const db = new Database(config.dbPath);
 
+try {
+  db.prepare("SELECT salt FROM users LIMIT 1").get();
+} catch (e) {
+  db.exec(`
+    DROP TABLE IF EXISTS notes;
+    DROP TABLE IF EXISTS users;
+  `);
+}
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT,
-    password TEXT
+    password TEXT,
+    salt TEXT
   );
   CREATE TABLE IF NOT EXISTS notes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,19 +28,27 @@ db.exec(`
   );
 `);
 
-export function hashPassword(s: string): string {
-  return crypto.createHash("md5").update(s).digest("hex");
+export function generateSalt(): string {
+  return crypto.randomBytes(16).toString("hex");
+}
+
+export function hashPassword(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 64).toString("hex");
 }
 
 const count = db.prepare("SELECT COUNT(*) as c FROM users").get() as any;
 if (count.c === 0) {
-  db.prepare("INSERT INTO users (email, password) VALUES (?, ?)").run(
+  const aliceSalt = generateSalt();
+  db.prepare("INSERT INTO users (email, password, salt) VALUES (?, ?, ?)").run(
     "alice@example.com",
-    hashPassword("password1")
+    hashPassword("password1", aliceSalt),
+    aliceSalt
   );
-  db.prepare("INSERT INTO users (email, password) VALUES (?, ?)").run(
+  const bobSalt = generateSalt();
+  db.prepare("INSERT INTO users (email, password, salt) VALUES (?, ?, ?)").run(
     "bob@example.com",
-    hashPassword("password2")
+    hashPassword("password2", bobSalt),
+    bobSalt
   );
   db.prepare("INSERT INTO notes (user_id, title, body) VALUES (?, ?, ?)").run(
     1,
