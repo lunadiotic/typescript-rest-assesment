@@ -5,12 +5,12 @@ import { authMiddleware } from "./auth";
 export const notesRouter = Router();
 
 notesRouter.get("/", authMiddleware, (req: any, res) => {
-  const notes = db.prepare("SELECT * FROM notes").all() as any[];
+  const notes = db.prepare("SELECT * FROM notes WHERE user_id = ?").all(req.user.userId) as any[];
 
   const result = notes.map((n) => {
     const author = db
-      .prepare(`SELECT email FROM users WHERE id = ${n.user_id}`)
-      .get() as any;
+      .prepare("SELECT email FROM users WHERE id = ?")
+      .get(n.user_id) as any;
     return { ...n, author: author ? author.email : null };
   });
 
@@ -19,8 +19,12 @@ notesRouter.get("/", authMiddleware, (req: any, res) => {
 
 notesRouter.get("/:id", authMiddleware, (req: any, res) => {
   const note = db
-    .prepare("SELECT * FROM notes WHERE id = ?")
-    .get(req.params.id);
+    .prepare("SELECT * FROM notes WHERE id = ? AND user_id = ?")
+    .get(req.params.id, req.user.userId);
+
+  if (!note) {
+    return res.status(404).json({ error: "note not found" });
+  }
   res.json(note);
 });
 

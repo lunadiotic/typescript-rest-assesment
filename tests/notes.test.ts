@@ -71,10 +71,12 @@ describe("Registration Endpoint Security & Logic Tests", () => {
 });
 
 describe("Notes Endpoint Retrieval & Security Tests", () => {
-  let token: string;
+  let aliceToken: string;
+  let bobToken: string;
 
   beforeAll(async () => {
-    const res = await fetch("http://localhost:3000/auth/login", {
+    // Alice Token
+    const aliceRes = await fetch("http://localhost:3000/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -82,14 +84,26 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
         password: "password1",
       }),
     });
-    const data = await res.json() as any;
-    token = data.token;
+    const aliceData = await aliceRes.json() as any;
+    aliceToken = aliceData.token;
+
+    // Bob Token
+    const bobRes = await fetch("http://localhost:3000/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "bob@example.com",
+        password: "password2",
+      }),
+    });
+    const bobData = await bobRes.json() as any;
+    bobToken = bobData.token;
   });
 
   it("should retrieve a note successfully by ID with auth", async () => {
     const res = await fetch("http://localhost:3000/notes/1", {
       method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${aliceToken}` },
     });
 
     const data = await res.json() as any;
@@ -98,14 +112,45 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
     expect(data.title).toBe("Alice note");
   });
 
+  it("should prevent User A (Bob) from retrieving User B's (Alice) note (IDOR)", async () => {
+    const res = await fetch("http://localhost:3000/notes/1", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${bobToken}` },
+    });
+
+    expect(res.status).toBe(404);
+  });
+
+  it("should prevent User B (Alice) from retrieving User A's (Bob) note (IDOR)", async () => {
+    const res = await fetch("http://localhost:3000/notes/2", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${aliceToken}` },
+    });
+
+    expect(res.status).toBe(404);
+  });
+
+  it("should return only owned notes in notes list", async () => {
+    const res = await fetch("http://localhost:3000/notes", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${aliceToken}` },
+    });
+
+    const data = await res.json() as any[];
+    expect(res.status).toBe(200);
+    expect(Array.isArray(data)).toBe(true);
+    // Ensure all returned notes belong to Alice (user_id = 1)
+    data.forEach((note) => {
+      expect(note.user_id).toBe(1);
+    });
+  });
+
   it("should handle SQL injection in parameter safely without SQL execution", async () => {
     const res = await fetch("http://localhost:3000/notes/1 OR 1=1", {
       method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${aliceToken}` },
     });
 
-    const data = await res.json().catch(() => null);
-    // Since it's parameterized, it should search for ID '1 OR 1=1', which doesn't exist, returning null or 200 with empty body/null
-    expect(data).toBeNull();
+    expect(res.status).toBe(404);
   });
 });
