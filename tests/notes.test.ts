@@ -228,4 +228,14 @@ describe("Notes Endpoint Retrieval & Security Tests", () => {
     });
     expect(res2.status).toBe(401);
   });
+
+  it("should dynamically mirror Origin in CORS headers and allow credentials", async () => {
+    const res = await fetch("http://localhost:3000/notes", {
+      method: "GET",
+      headers: { Origin: "http://example.com" },
+    });
+
+    expect(res.headers.get("access-control-allow-origin")).toBe("http://example.com");
+    expect(res.headers.get("access-control-allow-credentials")).toBe("true");
+  });
 });

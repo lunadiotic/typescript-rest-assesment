@@ -8,7 +8,15 @@ import { config } from "./config";
 const app = express();
 
 app.use(express.json());
-app.use(cors({ origin: "*", credentials: true }));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      return callback(null, origin);
+    },
+    credentials: true,
+  })
+);
 
 app.use("/auth", authRouter);
 app.use("/users", usersRouter);
